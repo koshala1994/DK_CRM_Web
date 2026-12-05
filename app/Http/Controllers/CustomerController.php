@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Customer;
+use App\Models\CustomerGroup;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
@@ -17,7 +18,7 @@ class CustomerController extends Controller
             'gender'            => 'nullable|in:male,female,other',
             'phone'             => ['required', 'string', 'max:20', Rule::unique('customers', 'phone')->ignore($id)],
             'whatsapp'          => 'nullable|string|max:20',
-            'email'             => 'nullable|email',
+            'email'             => 'nullable|email|max:120',
             'address'           => 'nullable|string|max:255',
             'customer_group_id' => 'nullable|exists:customer_groups,id',
             'is_loyalty'        => 'boolean',
@@ -26,17 +27,27 @@ class CustomerController extends Controller
         ];
     }
 
+    public function groups()
+    {
+        return CustomerGroup::orderBy('name')->get(['id', 'name']);
+    }
+
     public function index(Request $r)
     {
         return Customer::with('group:id,name')
             ->when($r->search, fn ($q) => $q->where(fn ($w) => $w
                 ->where('name', 'like', "%{$r->search}%")
                 ->orWhere('phone', 'like', "%{$r->search}%")
-                ->orWhere('nic', 'like', "%{$r->search}%")))
-            ->latest()->paginate(10);
+                ->orWhere('nic', 'like', "%{$r->search}%")
+                ->orWhere('email', 'like', "%{$r->search}%")))
+            ->latest()
+            ->paginate(10);
     }
 
-    public function show(Customer $customer) { return $customer->load('group:id,name'); }
+    public function show(Customer $customer)
+    {
+        return $customer->load('group:id,name');
+    }
 
     public function store(Request $r)
     {

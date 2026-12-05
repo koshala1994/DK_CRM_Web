@@ -12,9 +12,10 @@ api.interceptors.request.use((cfg) => {
 api.interceptors.response.use(
   (r) => r,
   (e) => {
-    if (e.response?.status === 401) {
+    const isLogin = e.config?.url?.includes('/login')
+    if (e.response?.status === 401 && !isLogin) {
       localStorage.removeItem('token')
-      window.location.href = '/login'
+      if (window.location.pathname !== '/login') window.location.replace('/login')
     }
     return Promise.reject(e)
   }

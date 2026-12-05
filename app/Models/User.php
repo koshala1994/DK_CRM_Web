@@ -14,7 +14,7 @@ class User extends Authenticatable
 
     protected $guard_name = 'web';
 
-    protected $fillable = ['name', 'email', 'password', 'is_active'];
+    protected $fillable = ['name', 'email', 'password', 'is_active', 'avatar'];
 
     protected $hidden = ['password', 'remember_token'];
 

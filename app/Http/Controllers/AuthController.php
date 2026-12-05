@@ -15,9 +15,23 @@ class AuthController extends Controller
             'id' => $user->id,
             'name' => $user->name,
             'email' => $user->email,
+            'avatar_url' => $user->avatar ? asset('storage/' . $user->avatar) : null,
             'roles' => $user->getRoleNames(),
             'permissions' => $user->getAllPermissions()->pluck('name'),
         ];
+    }
+
+    public function uploadAvatar(Request $r)
+    {
+        $r->validate(['avatar' => 'required|image|max:2048']);
+
+        $user = $r->user();
+        if ($user->avatar) \Illuminate\Support\Facades\Storage::disk('public')->delete($user->avatar);
+
+        $user->avatar = $r->file('avatar')->store('avatars', 'public');
+        $user->save();
+
+        return $this->payload($user);
     }
 
     public function login(Request $r)

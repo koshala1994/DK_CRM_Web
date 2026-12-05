@@ -9,9 +9,12 @@ export function AuthProvider({ children }) {
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    if (!localStorage.getItem('token')) return setLoading(false)
-    api.get('/me').then((r) => setUser(r.data)).catch(() => {}).finally(() => setLoading(false))
-  }, [])
+  if (!localStorage.getItem('token')) { setLoading(false); return }
+  api.get('/me')
+    .then((r) => setUser(r.data))
+    .catch(() => { localStorage.removeItem('token'); setUser(null) })
+    .finally(() => setLoading(false))
+}, [])
 
   const login = async (email, password) => {
     const { data } = await api.post('/login', { email, password })
@@ -25,8 +28,10 @@ export function AuthProvider({ children }) {
     setUser(null)
   }
 
+  const updateUser = (u) => setUser(u)
+
   const can = (perm) =>
     !perm || !!user && (user.roles.includes('Super Admin') || user.permissions.includes(perm))
 
-  return <AuthCtx.Provider value={{ user, loading, login, logout, can }}>{children}</AuthCtx.Provider>
+  return <AuthCtx.Provider value={{ user, loading, login, logout, can, updateUser }}>{children}</AuthCtx.Provider>
 }

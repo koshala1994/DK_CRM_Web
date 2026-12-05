@@ -4,7 +4,8 @@ import { useAuth } from './AuthContext'
 export function RequireAuth({ children }) {
   const { user, loading } = useAuth()
   if (loading) return <div className="p-10">Loading...</div>
-  return user ? children : <Navigate to="/login" replace />
+  if (!user || !localStorage.getItem('token')) return <Navigate to="/login" replace />
+  return children
 }
 
 export function RequirePerm({ perm, children }) {

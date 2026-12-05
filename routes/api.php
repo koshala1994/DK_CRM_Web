@@ -1,14 +1,26 @@
 <?php
 
-use App\Http\Controllers\{AuthController, RoleController, UserController, LoyaltyController};
+use App\Http\Controllers\AuthController;
+use App\Http\Controllers\CustomerController;
+use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\LoyaltyController;
+use App\Http\Controllers\MessageTemplateController;
+use App\Http\Controllers\RoleController;
+use App\Http\Controllers\UserController;
+use App\Http\Controllers\CustomerGroupController;
 use Illuminate\Support\Facades\Route;
 
 Route::post('/login', [AuthController::class, 'login']);
 
 Route::middleware('auth:sanctum')->group(function () {
+    // Auth
     Route::get('/me', [AuthController::class, 'me']);
+    Route::post('/me/avatar', [AuthController::class, 'uploadAvatar']);
     Route::post('/logout', [AuthController::class, 'logout']);
 
+    // Dashboard
+    Route::get('/dashboard', [DashboardController::class, 'index'])->middleware('permission:dashboard.view');
+    Route::get('/dashboard/trend', [DashboardController::class, 'trend'])->middleware('permission:dashboard.view');
     // Roles
     Route::get('/permission-tree', [RoleController::class, 'tree'])->middleware('permission:roles.view');
     Route::get('/roles', [RoleController::class, 'index'])->middleware('permission:roles.view');
@@ -22,28 +34,8 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::put('/users/{user}', [UserController::class, 'update'])->middleware('permission:users.edit');
     Route::delete('/users/{user}', [UserController::class, 'destroy'])->middleware('permission:users.delete');
 
-    // Loyalty
-    Route::prefix('loyalty')->group(function () {
-    Route::middleware('permission:loyalty.view')->group(function () {
-    Route::get('/summary', [LoyaltyController::class, 'summary']);
-    Route::get('/customers', [LoyaltyController::class, 'customers']);
-    Route::get('/customer-options', [LoyaltyController::class, 'customerOptions']);
-    Route::get('/groups', [LoyaltyController::class, 'groups']);
-    Route::get('/chart', [LoyaltyController::class, 'chart']);
-    Route::get('/activity', [LoyaltyController::class, 'activity']);
-    Route::get('/templates', [LoyaltyController::class, 'templates']);
-    Route::get('/audience-count', [LoyaltyController::class, 'audienceCount']);
-    });
-
-    Route::post('/points/add', [LoyaltyController::class, 'addPoints'])->middleware('permission:loyalty.points.add');
-    Route::post('/points/redeem', [LoyaltyController::class, 'redeem'])->middleware('permission:loyalty.points.redeem');
-    Route::post('/message/send', [LoyaltyController::class, 'sendMessage'])->middleware('permission:loyalty.message.send');
-    });
-
-    //Dashboad
-    Route::get('/dashboard', [\App\Http\Controllers\DashboardController::class, 'index'])->middleware('permission:dashboard.view');
-
     // Customers
+    Route::get('/customer-groups', [CustomerController::class, 'groups'])->middleware('permission:customers.view');
     Route::get('/customers', [CustomerController::class, 'index'])->middleware('permission:customers.view');
     Route::get('/customers/{customer}', [CustomerController::class, 'show'])->middleware('permission:customers.view');
     Route::post('/customers', [CustomerController::class, 'store'])->middleware('permission:customers.create');
@@ -52,11 +44,35 @@ Route::middleware('auth:sanctum')->group(function () {
 
     // Message templates
     Route::middleware('permission:loyalty.templates.manage')->group(function () {
-    Route::get('/message-templates', [MessageTemplateController::class, 'index']);
-    Route::post('/message-templates', [MessageTemplateController::class, 'store']);
-    Route::put('/message-templates/{template}', [MessageTemplateController::class, 'update']);
-    Route::delete('/message-templates/{template}', [MessageTemplateController::class, 'destroy']);
+        Route::get('/message-templates', [MessageTemplateController::class, 'index']);
+        Route::post('/message-templates', [MessageTemplateController::class, 'store']);
+        Route::put('/message-templates/{template}', [MessageTemplateController::class, 'update']);
+        Route::delete('/message-templates/{template}', [MessageTemplateController::class, 'destroy']);
     });
 
+    // Loyalty
+    Route::prefix('loyalty')->group(function () {
+        Route::middleware('permission:loyalty.view')->group(function () {
+            Route::get('/summary', [LoyaltyController::class, 'summary']);
+            Route::get('/customers', [LoyaltyController::class, 'customers']);
+            Route::get('/customer-options', [LoyaltyController::class, 'customerOptions']);
+            Route::get('/groups', [LoyaltyController::class, 'groups']);
+            Route::get('/chart', [LoyaltyController::class, 'chart']);
+            Route::get('/activity', [LoyaltyController::class, 'activity']);
+            Route::get('/templates', [LoyaltyController::class, 'templates']);
+            Route::get('/audience-count', [LoyaltyController::class, 'audienceCount']);
+        });
+        Route::post('/points/add', [LoyaltyController::class, 'addPoints'])->middleware('permission:loyalty.points.add');
+        Route::post('/points/redeem', [LoyaltyController::class, 'redeem'])->middleware('permission:loyalty.points.redeem');
+        Route::post('/message/send', [LoyaltyController::class, 'sendMessage'])->middleware('permission:loyalty.message.send');
+    });
 
+    // Customer groups
+    Route::get('/customer-groups', [CustomerGroupController::class, 'options'])->middleware('permission:customers.view');
+    Route::middleware('permission:customer_groups.view')->get('/groups', [CustomerGroupController::class, 'index']);
+    Route::middleware('permission:customer_groups.manage')->group(function () {
+        Route::post('/groups', [CustomerGroupController::class, 'store']);
+        Route::put('/groups/{group}', [CustomerGroupController::class, 'update']);
+        Route::delete('/groups/{group}', [CustomerGroupController::class, 'destroy']);
+    });
 });

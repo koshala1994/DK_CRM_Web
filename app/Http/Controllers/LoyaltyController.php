@@ -6,6 +6,8 @@ use App\Models\Customer;
 use App\Models\CustomerGroup;
 use App\Models\LoyaltyMessage;
 use App\Models\LoyaltyTransaction;
+use App\Models\MessageTemplate;
+use App\Services\MessageService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 

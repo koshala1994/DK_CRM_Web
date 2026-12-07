@@ -5,6 +5,7 @@ import Sidebar from './Sidebar'
 import Avatar from './Avatar'
 import api from '../api'
 import { useAuth } from '../auth/AuthContext'
+import SupportChat from './SupportChat'
 
 export default function Layout() {
   const { user, logout, updateUser } = useAuth()
@@ -124,6 +125,7 @@ export default function Layout() {
           <Outlet />
         </main>
       </div>
+      <SupportChat />
     </div>
   )
 }

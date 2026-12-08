@@ -10,7 +10,8 @@ import CustomerFormPage from './pages/CustomerFormPage'
 import CustomerGroupsPage from './pages/CustomerGroupsPage'
 import DashboardPage from './pages/DashboardPage'
 import Festive from './components/Festive'
-
+import SettingsPage from './pages/SettingsPage'
+import SalesPage from './pages/SalesPage'
 
 export default function App() {
   return (
@@ -28,8 +29,9 @@ export default function App() {
             <Route path="/customers/new" element={<RequirePerm perm="customers.create"><CustomerFormPage /></RequirePerm>} />
             <Route path="/customers/:id/edit" element={<RequirePerm perm="customers.edit"><CustomerFormPage /></RequirePerm>} />
             <Route path="/customer-groups" element={<RequirePerm perm="customer_groups.view"><CustomerGroupsPage /></RequirePerm>} /> 
-
+            <Route path="/sales" element={<SalesPage />} />
             <Route path="/settings/roles" element={<RequirePerm perm="roles.view"><RolesPage /></RequirePerm>} />
+            <Route path="/settings/company" element={<SettingsPage />} />
           </Route>
         </Routes>
       </BrowserRouter>

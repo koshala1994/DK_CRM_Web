@@ -3,7 +3,7 @@ import {
   MessageCircle, X, Mic, Square, Trash2, Send, Star, CheckCircle2, Clock,
   Building2, MapPin, Phone, Headphones, AlertCircle, ChevronRight,
 } from 'lucide-react'
-import api from '../api' // oya axios instance eka (api.js). path/export wenas nam wenas karanna
+import api from '../api'   // oya axios instance eka (api.js). path/export wenas nam wenas karanna
 
 // ---------- helpers ----------
 const KEY_JOBS = 'crm_support_jobs'
@@ -17,8 +17,9 @@ export default function SupportChat() {
   const [tab, setTab] = useState('new')                 // 'new' | 'jobs'
   const [jobs, setJobs] = useState(() => read(KEY_JOBS, []))
   const [form, setForm] = useState({ message: '' })
-  const [profile, setProfile] = useState(null)          // { company, location, contact } - table eken
+  const [profile, setProfile] = useState(null)          // { company, contact, locations: [{id,name,address}] }
   const [profileState, setProfileState] = useState('idle') // idle | loading | ok | error
+  const [locationId, setLocationId] = useState('')
   const [errors, setErrors] = useState({})
   const [sent, setSent] = useState(null)
 
@@ -37,17 +38,22 @@ export default function SupportChat() {
   const [fbErr, setFbErr] = useState('')
 
   const pendingFeedback = jobs.find((j) => j.status === 'Resolved' && !j.feedback)
+  const selectedLoc = profile?.locations?.find((l) => String(l.id) === String(locationId))
 
   useEffect(() => { write(KEY_JOBS, jobs) }, [jobs])
 
-  // company / location / contact table eken (GET /api/support/profile)
+  // company + locations (Settings eken) : GET /api/support/profile
   const loadProfile = () => {
     setProfileState('loading')
     api.get('/support/profile')
-      .then(({ data }) => { setProfile(data); setProfileState('ok') })
+      .then(({ data }) => {
+        setProfile(data)
+        setLocationId((prev) => prev || String(data.locations?.[0]?.id ?? ''))
+        setProfileState('ok')
+      })
       .catch(() => setProfileState('error'))
   }
-  useEffect(() => { if (open && !profile && profileState !== 'loading') loadProfile() }, [open]) // eslint-disable-line
+  useEffect(() => { if (open) loadProfile() }, [open]) // eslint-disable-line
   useEffect(() => { if (pendingFeedback && open) setTab('jobs') }, [pendingFeedback, open])
   useEffect(() => () => stopRecording(true), []) // eslint-disable-line
 
@@ -100,6 +106,7 @@ export default function SupportChat() {
   const validate = () => {
     const e = {}
     if (!profile) e.profile = 'Company details load wela nehe'
+    if (!selectedLoc) e.location = 'Location ekak thora ganna'
     if (!form.message.trim() && !audio) e.message = 'Message ekak liyanna, nathnam voice record karanna'
     setErrors(e)
     return Object.keys(e).length === 0
@@ -110,14 +117,16 @@ export default function SupportChat() {
     if (pendingFeedback || recording || !validate()) return
     const id = `JOB-${String(jobs.length + 1).padStart(4, '0')}`
     const job = {
-      id, company: profile.company, location: profile.location, contact: profile.contact,
+      id, company: profile.company, location: selectedLoc.name, address: selectedLoc.address,
+      locationId: selectedLoc.id, contact: profile.contact,
       message: form.message.trim(), hasVoice: !!audio, voiceSeconds: audio ? seconds : 0,
       status: 'Open', createdAt: new Date().toISOString(), feedback: null,
     }
     // TODO: support site ekata yawanna (API ekak hadapu passe):
     // const fd = new FormData()
     // fd.append('company', job.company); fd.append('location', job.location)
-    // fd.append('contact', job.contact); fd.append('message', job.message)
+    // fd.append('address', job.address); fd.append('contact', job.contact)
+    // fd.append('message', job.message)
     // if (audio) fd.append('voice', audio.blob, 'voice.webm')
     // await api.post('/support/jobs', fd)
     if (audio) audioUrls.current[id] = audio.url
@@ -153,7 +162,7 @@ export default function SupportChat() {
 
   return (
     <>
-            {/* side tab: madhyaye, right edge eke. click karama show / hide */}
+      {/* side tab: madhyaye, right edge eke. click karama show / hide */}
       <button
         onClick={() => setOpen((o) => !o)}
         aria-label={open ? 'Hide support chat' : 'Show support chat'}
@@ -170,31 +179,34 @@ export default function SupportChat() {
 
       {/* panel: dakunin slide wela enawa */}
       <div
-        className={`fixed right-0 top-1/2 z-[70] flex h-[560px] max-h-[calc(100vh-4rem)] w-[370px] max-w-[calc(100vw-3rem)] -translate-y-1/2 flex-col overflow-hidden rounded-l-2xl border border-r-0 border-slate-200 bg-white shadow-2xl transition-[transform,visibility] duration-300 ${open ? 'translate-x-0 visible' : 'translate-x-full invisible'}`}>
+        className={`fixed right-0 top-1/2 z-[70] flex h-[560px] max-h-[calc(100vh-4rem)] w-[370px] max-w-[calc(100vw-3rem)] -translate-y-1/2 flex-col overflow-hidden rounded-l-2xl border border-r-0 border-slate-200 bg-white shadow-2xl transition-[transform,visibility] duration-300 ${open ? 'visible translate-x-0' : 'invisible translate-x-full'}`}
+      >
         {/* header */}
-          <div className="flex items-center gap-3 bg-gradient-to-r from-indigo-600 to-violet-600 px-4 py-3 text-white">
-            <div className="flex h-9 w-9 items-center justify-center rounded-full bg-white/20"><Headphones size={18} /></div>
-            <div className="flex-1">
-              <div className="text-sm font-semibold">DK Solution Support</div>
-              <div className="text-xs text-white/80">Apita message ekak / voice ekak yawanna</div>
-            </div>
-            <button onClick={() => setOpen(false)} className="rounded p-1 hover:bg-white/20"><X size={18} /></button>
+        <div className="flex items-center gap-3 bg-gradient-to-r from-indigo-600 to-violet-600 px-4 py-3 text-white">
+          <div className="flex h-9 w-9 items-center justify-center rounded-full bg-white/20"><Headphones size={18} /></div>
+          <div className="flex-1">
+            <div className="text-sm font-semibold">DK Solution Support</div>
+            <div className="text-xs text-white/80">Apita message ekak / voice ekak yawanna</div>
           </div>
+          <button onClick={() => setOpen(false)} className="rounded p-1 hover:bg-white/20"><X size={18} /></button>
+        </div>
 
-          {/* tabs */}
-          <div className="flex border-b border-slate-200 text-sm">
-            {[['new', 'New request'], ['jobs', `My requests (${jobs.length})`]].map(([k, label]) => (
-              <button key={k} onClick={() => setTab(k)}
-                className={`flex-1 py-2.5 font-medium transition ${tab === k ? 'border-b-2 border-indigo-600 text-indigo-600' : 'text-slate-500 hover:text-slate-700'}`}>
-                {label}
-              </button>
-            ))}
-          </div>
+        {/* tabs */}
+        <div className="flex border-b border-slate-200 text-sm">
+          {[['new', 'New request'], ['jobs', `My requests (${jobs.length})`]].map(([k, label]) => (
+            <button key={k} onClick={() => setTab(k)}
+              className={`flex-1 py-2.5 font-medium transition ${tab === k ? 'border-b-2 border-indigo-600 text-indigo-600' : 'text-slate-500 hover:text-slate-700'}`}>
+              {label}
+            </button>
+          ))}
+        </div>
 
-          <div className="flex-1 overflow-y-auto p-4">
-            {/* ---------- NEW REQUEST ---------- */}
-            {tab === 'new' && (
-              <form onSubmit={submit} className="space-y-3">
+        <div className="min-h-0 flex-1 overflow-hidden">
+          {/* ---------- NEW REQUEST ---------- */}
+          {tab === 'new' && (
+            <form onSubmit={submit} className="flex h-full flex-col">
+              {/* udu kotasa: scroll wenawa */}
+              <div className="flex flex-1 flex-col gap-3 overflow-y-auto p-4">
                 {pendingFeedback && (
                   <div className="flex gap-2 rounded-lg border border-amber-300 bg-amber-50 p-3 text-xs text-amber-800">
                     <AlertCircle size={16} className="mt-0.5 shrink-0" />
@@ -203,44 +215,56 @@ export default function SupportChat() {
                   </div>
                 )}
 
-                {/* company details: table eken auto (edit karanna bae) */}
+                {/* company details: Settings eken auto */}
                 <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
-                  {profileState === 'loading' && <div className="animate-pulse text-xs text-slate-400">Company details load wenawa...</div>}
+                  {profileState === 'loading' && !profile && (
+                    <div className="animate-pulse text-xs text-slate-400">Company details load wenawa...</div>
+                  )}
                   {profileState === 'error' && (
                     <div className="flex items-center justify-between text-xs text-red-500">
-                      Company details load wuna na.
+                      Company details load wuna na. (Settings eke add karala thiyenawada?)
                       <button type="button" onClick={loadProfile} className="underline">Retry</button>
                     </div>
                   )}
-                  {profileState === 'ok' && profile && (
-                    <div className="space-y-1.5 text-sm text-slate-700">
+                  {profile && (
+                    <div className="space-y-2 text-sm text-slate-700">
                       <div className="flex items-center gap-2"><Building2 size={14} className="text-slate-400" /><span className="font-medium">{profile.company}</span></div>
-                      <div className="flex items-center gap-2"><MapPin size={14} className="text-slate-400" />{profile.location}</div>
                       <div className="flex items-center gap-2"><Phone size={14} className="text-slate-400" />{profile.contact}</div>
+                      <div>
+                        <div className="mb-1 flex items-center gap-1.5 text-xs font-medium text-slate-600"><MapPin size={13} /> Location</div>
+                        {profile.locations.length === 0 ? (
+                          <div className="text-xs text-red-500">Settings eke locations add karala nehe.</div>
+                        ) : (
+                          <>
+                            <select value={locationId} onChange={(e) => setLocationId(e.target.value)} className={input(errors.location)}>
+                              {profile.locations.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
+                            </select>
+                            <div className="mt-1 text-xs text-slate-500">{selectedLoc?.address}</div>
+                          </>
+                        )}
+                        {errors.location && <span className="text-xs text-red-500">{errors.location}</span>}
+                      </div>
                     </div>
                   )}
                 </div>
 
-                <div>
+                {/* message: loku textarea, thiyena thaen okkoma gannawa */}
+                <div className="flex min-h-[170px] flex-1 flex-col">
                   <span className="mb-1 block text-xs font-medium text-slate-600">Message or Voice</span>
-                  <textarea value={form.message} onChange={set('message')} rows={3} placeholder="Oyage awula liyanna..."
-                    className={input(errors.message) + ' resize-none'} />
+                  <textarea value={form.message} onChange={set('message')} placeholder="Oyage awula meke liyanna..."
+                    className={input(errors.message) + ' min-h-[140px] flex-1 resize-none'} />
+                  {errors.message && <span className="mt-1 text-xs text-red-500">{errors.message}</span>}
+                </div>
+              </div>
 
-                  {/* voice recorder */}
-                  <div className="mt-2 rounded-lg border border-dashed border-slate-300 p-2.5">
-                    {!recording && !audio && (
-                      <button type="button" onClick={startRecording}
-                        className="flex w-full items-center justify-center gap-2 rounded-md py-1.5 text-sm font-medium text-indigo-600 hover:bg-indigo-50">
-                        <Mic size={16} /> Voice message ekak record karanna
-                      </button>
-                    )}
+              {/* yatin kotasa: voice + send (fixed) */}
+              <div className="space-y-2 border-t border-slate-200 bg-white p-3">
+                {(recording || audio || micError) && (
+                  <div className="rounded-lg border border-dashed border-slate-300 p-2">
                     {recording && (
                       <div className="flex items-center gap-3">
                         <span className="relative flex h-3 w-3"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-red-400 opacity-75" /><span className="relative inline-flex h-3 w-3 rounded-full bg-red-500" /></span>
                         <span className="flex-1 text-sm tabular-nums text-slate-700">Recording... {fmt(seconds)} / {fmt(MAX_SECONDS)}</span>
-                        <button type="button" onClick={() => stopRecording()} className="flex items-center gap-1 rounded-md bg-red-500 px-2.5 py-1 text-xs font-medium text-white hover:bg-red-600">
-                          <Square size={12} /> Stop
-                        </button>
                       </div>
                     )}
                     {audio && !recording && (
@@ -251,86 +275,102 @@ export default function SupportChat() {
                         </button>
                       </div>
                     )}
-                    {micError && <div className="mt-1 text-xs text-red-500">{micError}</div>}
+                    {micError && <div className="text-xs text-red-500">{micError}</div>}
                   </div>
-                  {errors.message && <span className="text-xs text-red-500">{errors.message}</span>}
+                )}
+
+                <div className="flex items-center gap-2">
+                  {/* mic / stop button */}
+                  {recording ? (
+                    <button type="button" onClick={() => stopRecording()} title="Stop"
+                      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-red-500 text-white hover:bg-red-600">
+                      <Square size={16} />
+                    </button>
+                  ) : (
+                    <button type="button" onClick={startRecording} disabled={!!audio} title="Voice record karanna"
+                      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-slate-300 text-indigo-600 hover:bg-indigo-50 disabled:cursor-not-allowed disabled:opacity-40">
+                      <Mic size={20} />
+                    </button>
+                  )}
+
+                  <button type="submit" disabled={!!pendingFeedback || recording || profileState !== 'ok' || !selectedLoc}
+                    className="flex h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-indigo-600 text-sm font-semibold text-white transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50">
+                    <Send size={16} /> Send to Support
+                  </button>
                 </div>
-
-                <button type="submit" disabled={!!pendingFeedback || recording || profileState !== 'ok'}
-                  className="flex w-full items-center justify-center gap-2 rounded-lg bg-indigo-600 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50">
-                  <Send size={16} /> Send to Support
-                </button>
-              </form>
-            )}
-
-            {/* ---------- MY REQUESTS ---------- */}
-            {tab === 'jobs' && (
-              <div className="space-y-3">
-                {sent && (
-                  <div className="flex items-center gap-2 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-700">
-                    <CheckCircle2 size={16} /> <b>{sent}</b> yawwa. Support team eka reply karanawa.
-                  </div>
-                )}
-
-                {jobs.length === 0 && (
-                  <div className="py-12 text-center text-sm text-slate-400">Thama request ekak nehe.</div>
-                )}
-
-                {jobs.map((j) => (
-                  <div key={j.id} className="rounded-xl border border-slate-200 p-3">
-                    <div className="flex items-center justify-between">
-                      <span className="text-sm font-semibold text-slate-800">{j.id}</span>
-                      <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${badge[j.status]}`}>{j.status}</span>
-                    </div>
-                    <div className="mt-1 text-xs text-slate-500">{j.company} · {j.location} · {j.contact}</div>
-                    {j.message && <p className="mt-2 rounded-lg bg-slate-50 p-2 text-sm text-slate-700">{j.message}</p>}
-                    {j.hasVoice && (
-                      audioUrls.current[j.id]
-                        ? <audio src={audioUrls.current[j.id]} controls className="mt-2 h-9 w-full" />
-                        : <div className="mt-2 flex items-center gap-1.5 text-xs text-slate-500"><Mic size={13} /> Voice message ({fmt(j.voiceSeconds)})</div>
-                    )}
-                    <div className="mt-2 flex items-center gap-1 text-xs text-slate-400">
-                      <Clock size={12} /> {new Date(j.createdAt).toLocaleString()}
-                    </div>
-
-                    {j.status === 'Open' && (
-                      <button onClick={() => markResolved(j.id)} className="mt-2 text-xs text-slate-400 underline hover:text-slate-600">
-                        (demo) Mark as resolved
-                      </button>
-                    )}
-
-                    {/* mandatory feedback */}
-                    {pendingFeedback?.id === j.id && (
-                      <form onSubmit={submitFeedback} className="mt-3 space-y-2 rounded-lg border border-indigo-200 bg-indigo-50/60 p-3">
-                        <div className="text-sm font-semibold text-indigo-900">Me job eka gana feedback ekak denna <span className="text-red-500">*</span></div>
-                        <div className="flex gap-1">
-                          {[1, 2, 3, 4, 5].map((n) => (
-                            <button type="button" key={n} onClick={() => setFb((f) => ({ ...f, rating: n }))}>
-                              <Star size={24} className={n <= fb.rating ? 'fill-amber-400 text-amber-400' : 'text-slate-300'} />
-                            </button>
-                          ))}
-                        </div>
-                        <textarea value={fb.comment} onChange={(e) => setFb((f) => ({ ...f, comment: e.target.value }))}
-                          rows={2} placeholder="Service eka kohomada?" className={input(false) + ' resize-none bg-white'} />
-                        {fbErr && <div className="text-xs text-red-500">{fbErr}</div>}
-                        <button className="w-full rounded-lg bg-indigo-600 py-2 text-sm font-semibold text-white hover:bg-indigo-700">Submit feedback</button>
-                      </form>
-                    )}
-
-                    {j.feedback && (
-                      <div className="mt-3 rounded-lg bg-emerald-50 p-2 text-xs text-emerald-800">
-                        <div className="flex gap-0.5">{[1, 2, 3, 4, 5].map((n) => (
-                          <Star key={n} size={13} className={n <= j.feedback.rating ? 'fill-amber-400 text-amber-400' : 'text-slate-300'} />
-                        ))}</div>
-                        <div className="mt-1">{j.feedback.comment}</div>
-                      </div>
-                    )}
-                  </div>
-                ))}
               </div>
-            )}
-          </div>
+            </form>
+          )}
+
+          {/* ---------- MY REQUESTS ---------- */}
+          {tab === 'jobs' && (
+            <div className="h-full space-y-3 overflow-y-auto p-4">
+              {sent && (
+                <div className="flex items-center gap-2 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-700">
+                  <CheckCircle2 size={16} /> <b>{sent}</b> yawwa. Support team eka reply karanawa.
+                </div>
+              )}
+
+              {jobs.length === 0 && (
+                <div className="py-12 text-center text-sm text-slate-400">Thama request ekak nehe.</div>
+              )}
+
+              {jobs.map((j) => (
+                <div key={j.id} className="rounded-xl border border-slate-200 p-3">
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm font-semibold text-slate-800">{j.id}</span>
+                    <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${badge[j.status]}`}>{j.status}</span>
+                  </div>
+                  <div className="mt-1 text-xs text-slate-500">{j.company} · {j.location} · {j.contact}</div>
+                  {j.address && <div className="text-xs text-slate-400">{j.address}</div>}
+                  {j.message && <p className="mt-2 rounded-lg bg-slate-50 p-2 text-sm text-slate-700">{j.message}</p>}
+                  {j.hasVoice && (
+                    audioUrls.current[j.id]
+                      ? <audio src={audioUrls.current[j.id]} controls className="mt-2 h-9 w-full" />
+                      : <div className="mt-2 flex items-center gap-1.5 text-xs text-slate-500"><Mic size={13} /> Voice message ({fmt(j.voiceSeconds)})</div>
+                  )}
+                  <div className="mt-2 flex items-center gap-1 text-xs text-slate-400">
+                    <Clock size={12} /> {new Date(j.createdAt).toLocaleString()}
+                  </div>
+
+                  {j.status === 'Open' && (
+                    <button onClick={() => markResolved(j.id)} className="mt-2 text-xs text-slate-400 underline hover:text-slate-600">
+                      (demo) Mark as resolved
+                    </button>
+                  )}
+
+                  {/* mandatory feedback */}
+                  {pendingFeedback?.id === j.id && (
+                    <form onSubmit={submitFeedback} className="mt-3 space-y-2 rounded-lg border border-indigo-200 bg-indigo-50/60 p-3">
+                      <div className="text-sm font-semibold text-indigo-900">Me job eka gana feedback ekak denna <span className="text-red-500">*</span></div>
+                      <div className="flex gap-1">
+                        {[1, 2, 3, 4, 5].map((n) => (
+                          <button type="button" key={n} onClick={() => setFb((f) => ({ ...f, rating: n }))}>
+                            <Star size={24} className={n <= fb.rating ? 'fill-amber-400 text-amber-400' : 'text-slate-300'} />
+                          </button>
+                        ))}
+                      </div>
+                      <textarea value={fb.comment} onChange={(e) => setFb((f) => ({ ...f, comment: e.target.value }))}
+                        rows={2} placeholder="Service eka kohomada?" className={input(false) + ' resize-none bg-white'} />
+                      {fbErr && <div className="text-xs text-red-500">{fbErr}</div>}
+                      <button className="w-full rounded-lg bg-indigo-600 py-2 text-sm font-semibold text-white hover:bg-indigo-700">Submit feedback</button>
+                    </form>
+                  )}
+
+                  {j.feedback && (
+                    <div className="mt-3 rounded-lg bg-emerald-50 p-2 text-xs text-emerald-800">
+                      <div className="flex gap-0.5">{[1, 2, 3, 4, 5].map((n) => (
+                        <Star key={n} size={13} className={n <= j.feedback.rating ? 'fill-amber-400 text-amber-400' : 'text-slate-300'} />
+                      ))}</div>
+                      <div className="mt-1">{j.feedback.comment}</div>
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
         </div>
+      </div>
     </>
   )
 }

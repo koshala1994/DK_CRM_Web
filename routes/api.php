@@ -1,5 +1,5 @@
 <?php
-
+use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\DashboardController;
@@ -9,6 +9,9 @@ use App\Http\Controllers\RoleController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\CustomerGroupController;
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\SupportProfileController;
+use App\Http\Controllers\LocationController;
+use App\Http\Controllers\SalesController;
 
 Route::post('/login', [AuthController::class, 'login']);
 
@@ -75,4 +78,11 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::put('/groups/{group}', [CustomerGroupController::class, 'update']);
         Route::delete('/groups/{group}', [CustomerGroupController::class, 'destroy']);
     });
+
+    //settings
+    Route::get('/settings/company', [SettingsController::class, 'company']);
+    Route::put('/settings/company', [SettingsController::class, 'updateCompany']);
+    Route::get('/support/profile', [SupportProfileController::class, 'show']);
+    Route::apiResource('settings/locations', LocationController::class)->except('show');
+    Route::get('/sales/overview', [SalesController::class, 'overview']);
 });

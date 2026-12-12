@@ -5,10 +5,19 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Spatie\Permission\Models\Role;
+use Spatie\Permission\Models\Permission;
 
 class RoleController extends Controller
 {
     public function tree() { return config('permission_tree'); }
+
+     public function meta()
+    {
+        return [
+            'tree'        => config('permission_tree'),
+            'permissions' => Permission::orderBy('name')->pluck('name'),
+        ];
+    }
 
     public function index()
     {

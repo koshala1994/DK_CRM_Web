@@ -24,7 +24,8 @@ export const MENU = [
   {
     label: 'Settings', icon: Settings, perm: 'users.view',
     children: [
-       { label: 'Company Details', path: '/settings/company', perm: 'settings.manage' },
+      { label: 'General', path: '/settings/general', perm: 'dashboard.view' },
+      { label: 'Company Details', path: '/settings/company', perm: 'settings.manage' },
       { label: 'Users', path: '/settings/users', perm: 'users.view' },
       { label: 'Roles & Permissions', path: '/settings/roles', perm: 'roles.view' },
     ],

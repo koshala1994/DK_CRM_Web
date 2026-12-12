@@ -1,3 +1,4 @@
+import { useThemeScale } from '../theme'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
@@ -65,7 +66,7 @@ export default function DashboardPage() {
   const [months, setMonths] = useState(6)
   const [d, setD] = useState(null)
   const [trend, setTrend] = useState([])
-
+  const c = useThemeScale()
   const [err, setErr] = useState('')
 
 useEffect(() => {

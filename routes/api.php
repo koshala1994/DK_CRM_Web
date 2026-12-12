@@ -12,10 +12,22 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\SupportProfileController;
 use App\Http\Controllers\LocationController;
 use App\Http\Controllers\SalesController;
+use App\Http\Controllers\LoyaltySettingController;
+use App\Http\Controllers\ReportController;
+use App\Http\Controllers\UserManagementController;
+
 
 Route::post('/login', [AuthController::class, 'login']);
 
 Route::middleware('auth:sanctum')->group(function () {
+    Route::prefix('admin/users')->middleware('permission:users.view')->group(function () {
+        Route::get('/meta', [UserManagementController::class, 'meta']);
+        Route::get('/', [UserManagementController::class, 'index']);
+        Route::post('/', [UserManagementController::class, 'store']);
+        Route::put('/{user}', [UserManagementController::class, 'update']);
+        Route::patch('/{user}/status', [UserManagementController::class, 'status']);
+        Route::delete('/{user}', [UserManagementController::class, 'destroy']);
+    });
     // Auth
     Route::get('/me', [AuthController::class, 'me']);
     Route::post('/me/avatar', [AuthController::class, 'uploadAvatar']);
@@ -85,4 +97,23 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/support/profile', [SupportProfileController::class, 'show']);
     Route::apiResource('settings/locations', LocationController::class)->except('show');
     Route::get('/sales/overview', [SalesController::class, 'overview']);
+
+    //loyalti settings
+    Route::get('/loyalty/settings', [LoyaltySettingController::class, 'show']);
+    Route::put('/loyalty/settings', [LoyaltySettingController::class, 'update'])->middleware('permission:loyalty.settings');
+    });
+
+    //Reports
+    Route::prefix('reports')->middleware('permission:reports.view')->group(function () {
+    Route::get('/sales', [ReportController::class, 'sales']);
+    Route::get('/loyalty', [ReportController::class, 'loyalty']);
+    Route::get('/customers', [ReportController::class, 'customers']);
+
+    Route::prefix('admin/roles')->group(function () {
+        Route::get('/meta', [RoleController::class, 'meta']);
+        Route::get('/', [RoleController::class, 'index']);
+        Route::post('/', [RoleController::class, 'store']);
+        Route::put('/{role}', [RoleController::class, 'update']);
+        Route::delete('/{role}', [RoleController::class, 'destroy']);
+    });
 });

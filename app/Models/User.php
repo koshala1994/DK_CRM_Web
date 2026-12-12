@@ -18,6 +18,8 @@ class User extends Authenticatable
 
     protected $hidden = ['password', 'remember_token'];
 
+    protected $casts = ['is_active' => 'boolean'];   // kalin $casts thiyenawa nam eka athule ekathu karanna
+
     protected function casts(): array
     {
         return [
@@ -25,5 +27,9 @@ class User extends Authenticatable
             'password' => 'hashed',
             'is_active' => 'boolean',
         ];
+    }
+    public function location()
+    {
+        return $this->belongsTo(\App\Models\Location::class);
     }
 }

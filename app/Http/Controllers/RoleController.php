@@ -21,43 +21,52 @@ class RoleController extends Controller
 
     public function index()
     {
-        return Role::with('permissions:id,name')->withCount('users')->get()->map(fn ($r) => [
-            'id' => $r->id,
-            'name' => $r->name,
-            'users_count' => $r->users_count,
-            'permissions' => $r->permissions->pluck('name'),
-        ]);
+        return Role::with('permissions:id,name')->orderBy('name')->get()->map(function ($r) {
+            return [
+                'id'          => $r->id,
+                'name'        => $r->name,
+                'users_count' => \DB::table(config('permission.table_names.model_has_roles'))
+                                    ->where('role_id', $r->id)->count(),
+                'permissions' => $r->permissions->pluck('name')->values(),
+            ];
+        });
     }
 
-    public function store(Request $r)
+   public function store(Request $request)
     {
-        $data = $r->validate([
-            'name' => 'required|string|unique:roles,name',
-            'permissions' => 'array',
+        $data = $request->validate([
+            'name'          => 'required|string|max:60|unique:roles,name',
+            'permissions'   => 'array',
             'permissions.*' => 'string|exists:permissions,name',
         ]);
+
         $role = Role::create(['name' => $data['name'], 'guard_name' => 'web']);
         $role->syncPermissions($data['permissions'] ?? []);
-        return response()->json($role, 201);
+
+        return $role->load('permissions:id,name');
     }
 
-    public function update(Request $r, Role $role)
+    public function update(Request $request, Role $role)
     {
-        abort_if($role->name === 'Super Admin', 403, 'Super Admin role eka edit karanna ba');
-        $data = $r->validate([
-            'name' => ['required', 'string', Rule::unique('roles', 'name')->ignore($role->id)],
-            'permissions' => 'array',
+        if ($role->name === 'Super Admin') abort(422, 'Super Admin role eka wenas karanna bae.');
+
+        $data = $request->validate([
+            'name'          => 'required|string|max:60|unique:roles,name,' . $role->id,
+            'permissions'   => 'array',
             'permissions.*' => 'string|exists:permissions,name',
         ]);
+
         $role->update(['name' => $data['name']]);
         $role->syncPermissions($data['permissions'] ?? []);
-        return $role;
+
+        return $role->load('permissions:id,name');
     }
 
     public function destroy(Role $role)
     {
-        abort_if($role->name === 'Super Admin', 403, 'Super Admin role eka delete karanna ba');
-        abort_if($role->users()->count() > 0, 422, 'Meka user kenekta assign wela thiyenawa');
+        if ($role->name === 'Super Admin') abort(422, 'Super Admin role eka delete karanna bae.');
+        if ($role->users()->count() > 0) abort(422, 'Me role eka userslata assign wela thiyenawa.');
+
         $role->delete();
         return response()->noContent();
     }

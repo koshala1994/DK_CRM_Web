@@ -31,4 +31,9 @@ return [
         'sender_id' => env('SMS_SENDER_ID', 'NotifyDEMO'),
     ],
 
+    'support' => [
+        'url' => env('SUPPORT_API_URL'),
+        'key' => env('SUPPORT_API_KEY'),
+    ],
+
 ];

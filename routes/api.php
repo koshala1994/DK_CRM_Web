@@ -16,6 +16,7 @@ use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\SupportProfileController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\UserManagementController;
+use App\Http\Controllers\SupportTicketController;   // udama, ekak witharak
 use Illuminate\Support\Facades\Route;
 
 Route::post('/login', [AuthController::class, 'login']);
@@ -126,4 +127,11 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::patch('/{lead}/status', [LeadController::class, 'status']);
         Route::delete('/{lead}', [LeadController::class, 'destroy']);
     });
+
+        // Support tickets
+    Route::get('/support/tickets', [SupportTicketController::class, 'index']);
+    Route::post('/support/tickets', [SupportTicketController::class, 'store']);
+    Route::post('/support/tickets/{ticket}/feedback', [SupportTicketController::class, 'feedback']);
+    Route::get('/support/tickets/{ticket}/messages', [SupportTicketController::class, 'messages']);
+    Route::post('/support/tickets/{ticket}/messages', [SupportTicketController::class, 'sendMessage']);
 });

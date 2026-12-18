@@ -4,7 +4,5 @@ import tailwindcss from '@tailwindcss/vite'
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
-  server: {
-    watch: { ignored: ['**/crm-api/**', '**/storage/**', '**/vendor/**', '**/*.log'] },
-  },
+  server: { port: 5173, strictPort: true },
 })
